@@ -1,18 +1,24 @@
-﻿# AKIRA — Your Personal AI Developer
+﻿
+# AKIRA — Your Personal AI Developer
 
 **Version:** 1.0  
-**Status:** Initial development
+**Status:** Active Development
 
-AKIRA is a local-first personal AI coding assistant built with Python and Ollama.
+AKIRA is a local-first personal AI coding assistant built with Python, Streamlit, and Ollama. It uses locally running language models to help with programming, code explanations, debugging, and development questions.
 
-## Project Goals
+AKIRA is designed to operate without paid AI APIs or cloud-based inference.
 
-- Run AI models locally.
-- Generate and explain code.
-- Answer programming questions.
-- Maintain conversation context.
-- Provide controlled development assistance.
-- Keep software and API expenditure at INR 0.
+## Features
+
+- Local AI inference through Ollama.
+- Qwen2.5-Coder 3B Instruct integration.
+- Interactive Streamlit chat interface.
+- Multi-turn conversation context.
+- Context-aware follow-up responses.
+- New conversation support.
+- Dark red-and-black interface.
+- Automated unit tests.
+- No paid AI API required.
 
 ## Technology Stack
 
@@ -20,55 +26,146 @@ AKIRA is a local-first personal AI coding assistant built with Python and Ollama
 |---|---|
 | Language | Python |
 | AI Runtime | Ollama |
-| Initial Model | Qwen2.5-Coder 3B Instruct |
-| Interface | Streamlit (planned) |
-| Database | SQLite (planned) |
-| Testing | Pytest (planned) |
+| AI Model | Qwen2.5-Coder 3B Instruct |
+| Interface | Streamlit |
+| Image Handling | Pillow |
+| Testing | Python unittest |
+| Version Control | Git |
 
-## Hardware
+## Project Structure
 
-- ASUS Vivobook 16X
-- AMD Ryzen 7 5800H
-- 16 GB RAM
-- Windows 11
+```text
+AKIRA/
+├── app/
+│   ├── main.py
+│   └── ollama_client.py
+├── assets/
+│   └── akira-logo.webp
+├── tests/
+│   └── test_ollama_client.py
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
+
+## Requirements
+
+- Windows, Linux, or macOS.
+- Python 3.10 or newer.
+- Ollama installed and running.
+- Qwen2.5-Coder 3B Instruct model.
+- Recommended: 8 GB RAM or more, depending on other running applications.
+
+Actual performance depends on the operating system, available memory, and model configuration.
+
+## Installation
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/8Ashwinee/AKIRA.git
+cd AKIRA
+```
+
+### 2. Create a virtual environment
+
+```bash
+python -m venv .venv
+```
+
+Activate it on Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 4. Install and configure Ollama
+
+Install Ollama from:
+
+https://ollama.com/
+
+Download the model:
+
+```bash
+ollama pull qwen2.5-coder:3b-instruct
+```
+
+Make sure Ollama is running locally.
+
+### 5. Start AKIRA
+
+```bash
+python -m streamlit run app/main.py --server.address 127.0.0.1
+```
+
+Open the local address displayed in the terminal, normally:
+
+http://127.0.0.1:8501
+
+## Running Tests
+
+Run the complete test suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Conversation Memory
+
+AKIRA currently maintains conversation history within the active Streamlit session.
+
+It can use earlier messages to answer follow-up questions.
+
+**Current limitation:** Conversation history is not permanently stored. Restarting the application or losing the session can clear it.
+
+Persistent conversation storage is planned for a future release.
 
 ## Development Roadmap
 
-- AKIRA 1.0: Basic local AI coding assistant
-- AKIRA 1.1: Voice input
-- AKIRA 1.2: Voice output
-- AKIRA 1.5: Coding and file management
-- AKIRA 2.0: Development environment integration
-- AKIRA 3.0: Background agent
-- AKIRA 4.0: Integrated personal AI developer
+| Version | Planned Capabilities |
+|---|---|
+| 1.0 | Local AI chat, coding assistance, conversation context |
+| 1.1 | Voice input |
+| 1.2 | Voice output |
+| 1.5 | Controlled workspace and file operations |
+| 2.0 | Terminal and development environment integration |
+| 3.0 | Background task management |
+| 4.0 | Integrated personal AI developer |
 
 ## Development Principles
 
 1. Local-first processing.
-2. Free software and local AI models.
-3. Modular architecture.
-4. User approval for consequential operations.
+2. Zero-cost AI inference using local models.
+3. Modular and maintainable architecture.
+4. User approval before consequential operations.
 5. Testing before feature expansion.
 6. Resource-conscious development.
+7. Privacy and controlled workspace access.
 
-## Current Status
+## Security Direction
 
-- [x] Python environment created.
-- [x] Virtual environment configured.
-- [x] Initial project structure created.
-- [x] Git repository configured.
-- [x] GitHub repository connected.
-- [x] Ollama installed and verified.
-- [x] Qwen2.5-Coder 3B model downloaded.
-- [x] First successful local AI response.
-- [ ] Python–Ollama API integration.
-- [ ] First working AKIRA chat engine.
-- [ ] Automated tests.
+AKIRA is intended to follow controlled development practices:
 
-## Getting Started
+- No unrestricted shell access.
+- No silent package installations.
+- No automatic execution of generated code.
+- User approval before modifying or deleting files.
+- Workspace-scoped file access.
+- Clear operation previews and error handling.
 
-Development and setup instructions will be added as features are implemented.
+These controls will be implemented progressively as development capabilities expand.
 
 ## License
 
 License and distribution terms are yet to be determined.
+
+---
+
+**Made by Ashwinee**

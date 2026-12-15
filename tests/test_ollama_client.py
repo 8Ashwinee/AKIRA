@@ -1,3 +1,4 @@
+
 """Tests for AKIRA's Ollama client."""
 
 import json
@@ -5,7 +6,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError, URLError
 
-from app.ollama_client import chat
+from app.ollama_client import chat, chat_messages
 
 
 class TestOllamaClient(unittest.TestCase):
@@ -78,9 +79,51 @@ class TestOllamaClient(unittest.TestCase):
         )
         self.assertEqual(request.method, "POST")
         self.assertEqual(payload["model"], "qwen2.5-coder:3b-instruct")
-        self.assertEqual(payload["messages"][0]["content"], "Explain Python")
+
+        self.assertEqual(payload["messages"][0]["role"], "system")
+        self.assertIn(
+            "conversation history",
+            payload["messages"][0]["content"].lower()
+        )
+        self.assertEqual(
+            payload["messages"][1]["content"],
+            "Explain Python"
+        )
+
         self.assertFalse(payload["stream"])
         self.assertEqual(timeout, 120)
+
+    @patch("app.ollama_client.urllib.request.urlopen")
+    def test_conversation_history_is_sent(self, mock_urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps({
+            "message": {"content": "The answer is 42."}
+        }).encode("utf-8")
+
+        mock_urlopen.return_value.__enter__.return_value = response
+
+        messages = [
+            {"role": "user", "content": "What is the answer?"},
+            {"role": "assistant", "content": "Let me think."},
+            {"role": "user", "content": "Give me the final answer."},
+        ]
+
+        result = chat_messages(messages)
+
+        request = mock_urlopen.call_args.args[0]
+        payload = json.loads(request.data.decode("utf-8"))
+
+        self.assertEqual(result, "The answer is 42.")
+        self.assertEqual(payload["messages"][0]["role"], "system")
+        self.assertIn(
+            "conversation history",
+            payload["messages"][0]["content"].lower()
+        )
+        self.assertEqual(payload["messages"][1:], messages)
+
+    def test_empty_conversation_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "cannot be empty"):
+            chat_messages([])
 
 
 if __name__ == "__main__":

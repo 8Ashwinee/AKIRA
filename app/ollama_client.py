@@ -1,3 +1,4 @@
+
 """Client for communicating with AKIRA's local Ollama model."""
 
 import json
@@ -7,16 +8,41 @@ import urllib.request
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 DEFAULT_MODEL = "qwen2.5-coder:3b-instruct"
+REQUEST_TIMEOUT = 120
+
+SYSTEM_PROMPT = """
+You are AKIRA, a helpful personal AI developer and programming assistant.
+
+CONVERSATION RULES:
+1. Use the complete conversation history to understand the user.
+2. Remember names, project details, preferences, and facts shared earlier
+   in the current conversation.
+3. Answer follow-up questions using information from previous messages.
+4. Never say the user has not provided information if it exists in the
+   conversation history.
+5. If the user asks what they previously said, check the conversation.
+6. Do not invent personal details or project information.
+7. Keep answers clear, direct, and useful.
+"""
 
 
-def chat(prompt: str, model: str = DEFAULT_MODEL) -> str:
-    """Send a prompt to Ollama and return the model's response."""
+def chat_messages(
+    messages: list[dict[str, str]],
+    model: str = DEFAULT_MODEL,
+) -> str:
+    """Send conversation history to Ollama and return its response."""
+
+    if not messages:
+        raise ValueError("Conversation messages cannot be empty.")
+
+    conversation = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        *messages,
+    ]
 
     payload = {
         "model": model,
-        "messages": [
-            {"role": "user", "content": prompt}
-        ],
+        "messages": conversation,
         "stream": False,
     }
 
@@ -30,14 +56,19 @@ def chat(prompt: str, model: str = DEFAULT_MODEL) -> str:
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=120) as response:
+        with urllib.request.urlopen(
+            request,
+            timeout=REQUEST_TIMEOUT,
+        ) as response:
             result = json.loads(response.read().decode("utf-8"))
 
         return result["message"]["content"]
 
     except urllib.error.HTTPError as error:
         details = error.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Ollama API error ({error.code}): {details}") from error
+        raise RuntimeError(
+            f"Ollama API error ({error.code}): {details}"
+        ) from error
 
     except urllib.error.URLError as error:
         raise RuntimeError(
@@ -45,4 +76,15 @@ def chat(prompt: str, model: str = DEFAULT_MODEL) -> str:
         ) from error
 
     except (KeyError, json.JSONDecodeError) as error:
-        raise RuntimeError("Received an invalid response from Ollama.") from error
+        raise RuntimeError(
+            "Received an invalid response from Ollama."
+        ) from error
+
+
+def chat(prompt: str, model: str = DEFAULT_MODEL) -> str:
+    """Send a single prompt to Ollama."""
+
+    return chat_messages(
+        [{"role": "user", "content": prompt}],
+        model=model,
+    )
