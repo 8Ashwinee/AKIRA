@@ -21,9 +21,9 @@ AKIRA is a local-first personal AI coding assistant built with Python and Ollama
 | Language | Python |
 | AI Runtime | Ollama |
 | Initial Model | Qwen2.5-Coder 3B Instruct |
-| Interface | Streamlit |
-| Database | SQLite |
-| Testing | Pytest |
+| Interface | Streamlit (planned) |
+| Database | SQLite (planned) |
+| Testing | Pytest (planned) |
 
 ## Hardware
 
@@ -56,14 +56,18 @@ AKIRA is a local-first personal AI coding assistant built with Python and Ollama
 - [x] Python environment created.
 - [x] Virtual environment configured.
 - [x] Initial project structure created.
-- [x] Git ignore rules configured.
-- [ ] Ollama integration.
-- [ ] Local model integration.
-- [ ] First working AI response.
+- [x] Git repository configured.
+- [x] GitHub repository connected.
+- [x] Ollama installed and verified.
+- [x] Qwen2.5-Coder 3B model downloaded.
+- [x] First successful local AI response.
+- [ ] Python–Ollama API integration.
+- [ ] First working AKIRA chat engine.
+- [ ] Automated tests.
 
 ## Getting Started
 
-Project setup instructions will be added as development progresses.
+Development and setup instructions will be added as features are implemented.
 
 ## License
 
