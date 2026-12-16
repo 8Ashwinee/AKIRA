@@ -1,12 +1,17 @@
 
-"""AKIRA — Local AI Developer interface."""
+"""AKIRA - Local AI Developer interface."""
 
 from pathlib import Path
 
 import streamlit as st
 from PIL import Image
 
-from app.ollama_client import chat_messages
+from app.ollama_client import (
+    DEFAULT_MODEL,
+    check_model_available,
+    check_ollama_connection,
+    chat_messages,
+)
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,6 +25,26 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+
+# Check Ollama and model availability without repeated requests.
+@st.cache_data(ttl=15)
+def get_system_status():
+    """Return the current Ollama and model availability."""
+
+    ollama_online = check_ollama_connection()
+
+    if not ollama_online:
+        return False, False
+
+    model_available = check_model_available(DEFAULT_MODEL)
+
+    return True, model_available
+
+
+ollama_online, model_available = get_system_status()
+system_ready = ollama_online and model_available
+
 
 # Lightweight AKIRA-inspired styling.
 st.markdown(
@@ -79,13 +104,22 @@ st.markdown(
 
     .akira-status {
         display: inline-block;
-        color: #ff6b75;
-        background: rgba(227, 38, 54, 0.10);
-        border: 1px solid rgba(227, 38, 54, 0.35);
         border-radius: 20px;
         padding: 5px 12px;
         font-size: 11px;
         letter-spacing: 1px;
+    }
+
+    .akira-status-online {
+        color: #7ee0a0;
+        background: rgba(60, 180, 100, 0.10);
+        border: 1px solid rgba(60, 180, 100, 0.35);
+    }
+
+    .akira-status-offline {
+        color: #ff6b75;
+        background: rgba(227, 38, 54, 0.10);
+        border: 1px solid rgba(227, 38, 54, 0.35);
     }
 
     .akira-welcome {
@@ -186,8 +220,16 @@ with st.sidebar:
         '<p class="akira-kicker">AI Engine</p>',
         unsafe_allow_html=True,
     )
+
     st.markdown("**Qwen2.5-Coder 3B**")
     st.caption("Powered by Ollama")
+
+    if not ollama_online:
+        st.error("Ollama is offline")
+    elif not model_available:
+        st.warning("Required model is not installed")
+    else:
+        st.success("AI engine ready")
 
     st.divider()
 
@@ -216,21 +258,44 @@ with header_left:
     )
 
 with header_right:
+    if system_ready:
+        status_class = "akira-status-online"
+        status_text = "● LOCAL"
+    else:
+        status_class = "akira-status-offline"
+        status_text = "● OFFLINE"
+
     st.markdown(
-        '<p style="text-align:right; margin-top:15px;">'
-        '<span class="akira-status">● LOCAL</span></p>',
+        f'<p style="text-align:right; margin-top:15px;">'
+        f'<span class="akira-status {status_class}">'
+        f'{status_text}</span></p>',
         unsafe_allow_html=True,
     )
 
 st.divider()
 
 
+# Show actual system status.
+if not ollama_online:
+    st.error(
+        "AKIRA cannot connect to Ollama. "
+        "Please start Ollama and try again."
+    )
+elif not model_available:
+    st.warning(
+        f"Required model '{DEFAULT_MODEL}' is not installed. "
+        "Install it using: ollama pull {DEFAULT_MODEL}"
+    )
+
+
 # Welcome area
 if not st.session_state.messages:
+    welcome_status = "SYSTEM READY" if system_ready else "SYSTEM UNAVAILABLE"
+
     st.markdown(
-        """
+        f"""
         <div class="akira-welcome">
-            <p class="akira-kicker">SYSTEM READY</p>
+            <p class="akira-kicker">{welcome_status}</p>
             <h2>What are we building today?</h2>
             <p>
                 Generate code, debug problems, explore ideas,
@@ -248,8 +313,11 @@ for message in st.session_state.messages:
         st.markdown(message["content"])
 
 
-# Process new messages using the full conversation history.
-if prompt := st.chat_input("Message AKIRA..."):
+# Process new messages only when the AI engine is ready.
+if prompt := st.chat_input(
+    "Message AKIRA...",
+    disabled=not system_ready,
+):
     user_message = {"role": "user", "content": prompt}
     st.session_state.messages.append(user_message)
 

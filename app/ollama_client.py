@@ -1,4 +1,3 @@
-
 """Client for communicating with AKIRA's local Ollama model."""
 
 import json
@@ -6,9 +5,13 @@ import urllib.error
 import urllib.request
 
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+OLLAMA_BASE_URL = "http://localhost:11434"
+OLLAMA_URL = f"{OLLAMA_BASE_URL}/api/chat"
+OLLAMA_TAGS_URL = f"{OLLAMA_BASE_URL}/api/tags"
+
 DEFAULT_MODEL = "qwen2.5-coder:3b-instruct"
 REQUEST_TIMEOUT = 120
+STATUS_TIMEOUT = 5
 
 SYSTEM_PROMPT = """
 You are AKIRA, a helpful personal AI developer and programming assistant.
@@ -24,6 +27,57 @@ CONVERSATION RULES:
 6. Do not invent personal details or project information.
 7. Keep answers clear, direct, and useful.
 """
+
+
+def check_ollama_connection() -> bool:
+    """Check whether the local Ollama service is responding."""
+
+    request = urllib.request.Request(
+        OLLAMA_TAGS_URL,
+        method="GET",
+    )
+
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=STATUS_TIMEOUT,
+        ) as response:
+            return response.status == 200
+
+    except (urllib.error.URLError, TimeoutError):
+        return False
+
+
+def check_model_available(model: str = DEFAULT_MODEL) -> bool:
+    """Check whether the requested model is installed locally."""
+
+    request = urllib.request.Request(
+        OLLAMA_TAGS_URL,
+        method="GET",
+    )
+
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=STATUS_TIMEOUT,
+        ) as response:
+            result = json.loads(response.read().decode("utf-8"))
+
+        installed_models = result.get("models", [])
+
+        return any(
+            item.get("name") == model
+            or item.get("model") == model
+            for item in installed_models
+        )
+
+    except (
+        urllib.error.URLError,
+        TimeoutError,
+        json.JSONDecodeError,
+        AttributeError,
+    ):
+        return False
 
 
 def chat_messages(

@@ -6,7 +6,12 @@ import unittest
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError, URLError
 
-from app.ollama_client import chat, chat_messages
+from app.ollama_client import (
+    check_model_available,
+    check_ollama_connection,
+    chat,
+    chat_messages,
+)
 
 
 class TestOllamaClient(unittest.TestCase):
@@ -124,6 +129,69 @@ class TestOllamaClient(unittest.TestCase):
     def test_empty_conversation_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "cannot be empty"):
             chat_messages([])
+
+
+class TestOllamaHealthChecks(unittest.TestCase):
+
+    @patch("app.ollama_client.urllib.request.urlopen")
+    def test_ollama_connection_success(self, mock_urlopen):
+        response = MagicMock()
+        response.status = 200
+        mock_urlopen.return_value.__enter__.return_value = response
+
+        self.assertTrue(check_ollama_connection())
+
+        request = mock_urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, "http://localhost:11434/api/tags")
+        self.assertEqual(request.method, "GET")
+        self.assertEqual(mock_urlopen.call_args.kwargs["timeout"], 5)
+
+    @patch("app.ollama_client.urllib.request.urlopen")
+    def test_ollama_connection_failure(self, mock_urlopen):
+        mock_urlopen.side_effect = URLError("Connection refused")
+
+        self.assertFalse(check_ollama_connection())
+
+    @patch("app.ollama_client.urllib.request.urlopen")
+    def test_installed_model_is_available(self, mock_urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps({
+            "models": [
+                {"name": "qwen2.5-coder:3b-instruct"}
+            ]
+        }).encode("utf-8")
+
+        mock_urlopen.return_value.__enter__.return_value = response
+
+        self.assertTrue(check_model_available())
+
+    @patch("app.ollama_client.urllib.request.urlopen")
+    def test_missing_model_is_not_available(self, mock_urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps({
+            "models": [
+                {"name": "llama3:latest"}
+            ]
+        }).encode("utf-8")
+
+        mock_urlopen.return_value.__enter__.return_value = response
+
+        self.assertFalse(check_model_available())
+
+    @patch("app.ollama_client.urllib.request.urlopen")
+    def test_model_check_connection_failure(self, mock_urlopen):
+        mock_urlopen.side_effect = URLError("Connection refused")
+
+        self.assertFalse(check_model_available())
+
+    @patch("app.ollama_client.urllib.request.urlopen")
+    def test_model_check_invalid_json(self, mock_urlopen):
+        response = MagicMock()
+        response.read.return_value = b"invalid json"
+
+        mock_urlopen.return_value.__enter__.return_value = response
+
+        self.assertFalse(check_model_available())
 
 
 if __name__ == "__main__":
