@@ -76,7 +76,9 @@ class TestOllamaClient(unittest.TestCase):
     @patch("app.ollama_client.urllib.request.urlopen")
     def test_non_dictionary_response(self, mock_urlopen):
         response = MagicMock()
-        response.read.return_value = json.dumps(["unexpected"]).encode("utf-8")
+        response.read.return_value = json.dumps(
+            ["unexpected"]
+        ).encode("utf-8")
 
         mock_urlopen.return_value.__enter__.return_value = response
 
@@ -186,7 +188,10 @@ class TestOllamaHealthChecks(unittest.TestCase):
         self.assertTrue(check_ollama_connection())
 
         request = mock_urlopen.call_args.args[0]
-        self.assertEqual(request.full_url, "http://localhost:11434/api/tags")
+        self.assertEqual(
+            request.full_url,
+            "http://localhost:11434/api/tags"
+        )
         self.assertEqual(request.method, "GET")
         self.assertEqual(mock_urlopen.call_args.kwargs["timeout"], 5)
 

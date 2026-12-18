@@ -12,6 +12,15 @@ from app.ollama_client import (
     check_ollama_connection,
     chat_messages,
 )
+from app.project_access import (
+    ProjectAccessError,
+    read_project_file,
+    scan_project,
+)
+from app.project_search import (
+    build_project_context,
+    search_project,
+)
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,7 +36,6 @@ st.set_page_config(
 )
 
 
-# Check Ollama and model availability without repeated requests.
 @st.cache_data(ttl=15)
 def get_system_status():
     """Return the current Ollama and model availability."""
@@ -44,6 +52,29 @@ def get_system_status():
 
 ollama_online, model_available = get_system_status()
 system_ready = ollama_online and model_available
+
+
+# Initialize session state.
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+if "selected_project_path" not in st.session_state:
+    st.session_state.selected_project_path = None
+
+if "project_files" not in st.session_state:
+    st.session_state.project_files = []
+
+if "project_error" not in st.session_state:
+    st.session_state.project_error = None
+
+if "project_file_content" not in st.session_state:
+    st.session_state.project_file_content = None
+
+if "project_file_read_error" not in st.session_state:
+    st.session_state.project_file_read_error = None
+
+if "project_file_content_path" not in st.session_state:
+    st.session_state.project_file_content_path = None
 
 
 # Lightweight AKIRA-inspired styling.
@@ -188,11 +219,6 @@ st.markdown(
 )
 
 
-# Initialize conversation memory for this Streamlit session.
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-
 # Sidebar
 with st.sidebar:
     st.image(logo, width=145)
@@ -210,9 +236,57 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    if st.button("＋  New conversation", use_container_width=True):
+    if st.button("＋ New conversation", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
+
+    st.divider()
+
+    st.markdown(
+        '<p class="akira-kicker">Project access</p>',
+        unsafe_allow_html=True,
+    )
+
+    st.text_input(
+        "Project folder path",
+        placeholder=r"C:\Users\YourName\Documents\MyProject",
+        key="project_path_input",
+        help="Enter the full path of a project folder you want AKIRA to inspect.",
+    )
+
+    if st.button("Open project", use_container_width=True):
+        project_path = st.session_state.project_path_input.strip()
+
+        try:
+            files = scan_project(project_path)
+            resolved_path = str(Path(project_path).expanduser().resolve())
+
+            st.session_state.selected_project_path = resolved_path
+            st.session_state.project_files = files
+            st.session_state.project_error = None
+            st.session_state.project_file_content = None
+            st.session_state.project_file_content_path = None
+            st.session_state.project_file_read_error = None
+            st.session_state.project_file_selection = (
+                files[0]["path"] if files else ""
+            )
+
+        except (ProjectAccessError, OSError) as error:
+            st.session_state.project_error = str(error)
+            st.session_state.selected_project_path = None
+            st.session_state.project_files = []
+            st.session_state.project_file_content = None
+            st.session_state.project_file_content_path = None
+
+    if st.session_state.project_error:
+        st.error(st.session_state.project_error)
+
+    if st.session_state.selected_project_path:
+        st.success("Project opened")
+        st.caption(
+            f"{len(st.session_state.project_files)} supported files found"
+        )
+        st.caption(st.session_state.selected_project_path)
 
     st.divider()
 
@@ -288,6 +362,63 @@ elif not model_available:
     )
 
 
+# Project explorer
+if st.session_state.selected_project_path:
+    st.markdown(
+        '<p class="akira-kicker">Project Explorer</p>',
+        unsafe_allow_html=True,
+    )
+
+    st.subheader(
+        Path(st.session_state.selected_project_path).name
+    )
+
+    project_files = st.session_state.project_files
+
+    if not project_files:
+        st.info("No supported text files were found in this project.")
+    else:
+        file_paths = [item["path"] for item in project_files]
+
+        selected_file = st.selectbox(
+            "Select a project file",
+            options=file_paths,
+            key="project_file_selection",
+        )
+
+        if st.button("Read selected file"):
+            try:
+                content = read_project_file(
+                    st.session_state.selected_project_path,
+                    selected_file,
+                )
+
+                st.session_state.project_file_content = content
+                st.session_state.project_file_content_path = selected_file
+                st.session_state.project_file_read_error = None
+
+            except ProjectAccessError as error:
+                st.session_state.project_file_content = None
+                st.session_state.project_file_read_error = str(error)
+
+        if st.session_state.project_file_read_error:
+            st.error(st.session_state.project_file_read_error)
+
+        if st.session_state.project_file_content is not None:
+            st.markdown(
+                f"**Currently reading:** "
+                f"`{st.session_state.project_file_content_path}`"
+            )
+
+            st.code(
+                st.session_state.project_file_content,
+                language="text",
+                line_numbers=True,
+            )
+
+    st.divider()
+
+
 # Welcome area
 if not st.session_state.messages:
     welcome_status = "SYSTEM READY" if system_ready else "SYSTEM UNAVAILABLE"
@@ -312,6 +443,13 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
+        project_sources = message.get("project_sources", [])
+
+        if project_sources:
+            st.caption(
+                "Project files used: " + ", ".join(project_sources)
+            )
+
 
 # Process new messages only when the AI engine is ready.
 if prompt := st.chat_input(
@@ -327,8 +465,53 @@ if prompt := st.chat_input(
 
     with st.chat_message("assistant"):
         with st.spinner("AKIRA is processing..."):
+            project_context = None
+            project_sources = []
+            search_warning = None
+
+            # Search the selected project for relevant source files.
+            if st.session_state.selected_project_path:
+                try:
+                    recent_user_messages = [
+                        message["content"]
+                        for message in st.session_state.messages
+                        if message["role"] == "user"
+                    ][-3:]
+
+                    search_query = " ".join(recent_user_messages)[-1000:]
+
+                    search_results = search_project(
+                        st.session_state.selected_project_path,
+                        search_query,
+                    )
+
+                    project_context = build_project_context(
+                        search_results
+                    )
+
+                    project_sources = [
+                        str(result["path"])
+                        for result in search_results
+                    ]
+
+                except (ProjectAccessError, OSError, ValueError) as error:
+                    search_warning = str(error)
+
+            # Send only role and content to Ollama.
+            # UI metadata such as project_sources stays local.
+            conversation_messages = [
+                {
+                    "role": message["role"],
+                    "content": message["content"],
+                }
+                for message in st.session_state.messages
+            ]
+
             try:
-                response = chat_messages(st.session_state.messages)
+                response = chat_messages(
+                    conversation_messages,
+                    project_context=project_context,
+                )
 
                 if not response.strip():
                     st.error(
@@ -338,10 +521,29 @@ if prompt := st.chat_input(
                 else:
                     st.markdown(response)
 
+                    if project_sources:
+                        st.caption(
+                            "Project files used: "
+                            + ", ".join(project_sources)
+                        )
+                    elif st.session_state.selected_project_path:
+                        st.caption(
+                            "No matching project files were found. "
+                            "AKIRA answered without project source context."
+                        )
+
+                    if search_warning:
+                        st.warning(
+                            "Project search could not be completed. "
+                            "AKIRA answered without project context. "
+                            f"Details: {search_warning}"
+                        )
+
                     st.session_state.messages.append(
                         {
                             "role": "assistant",
                             "content": response,
+                            "project_sources": project_sources,
                         }
                     )
 
