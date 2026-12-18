@@ -1,3 +1,4 @@
+
 """Client for communicating with AKIRA's local Ollama model."""
 
 import json
@@ -122,6 +123,12 @@ def chat_messages(
         details = error.read().decode("utf-8", errors="replace")
         raise RuntimeError(
             f"Ollama API error ({error.code}): {details}"
+        ) from error
+
+    except TimeoutError as error:
+        raise RuntimeError(
+            f"Ollama request timed out after {REQUEST_TIMEOUT} seconds. "
+            "Try again."
         ) from error
 
     except urllib.error.URLError as error:

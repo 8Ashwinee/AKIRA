@@ -40,6 +40,16 @@ class TestOllamaClient(unittest.TestCase):
             chat("Hello")
 
     @patch("app.ollama_client.urllib.request.urlopen")
+    def test_request_timeout(self, mock_urlopen):
+        mock_urlopen.side_effect = TimeoutError("Request timed out")
+
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "Ollama request timed out",
+        ):
+            chat("Hello")
+
+    @patch("app.ollama_client.urllib.request.urlopen")
     def test_http_error(self, mock_urlopen):
         error = HTTPError(
             url="http://localhost:11434/api/chat",
