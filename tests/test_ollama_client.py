@@ -74,6 +74,40 @@ class TestOllamaClient(unittest.TestCase):
             chat("Hello")
 
     @patch("app.ollama_client.urllib.request.urlopen")
+    def test_non_dictionary_response(self, mock_urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps(["unexpected"]).encode("utf-8")
+
+        mock_urlopen.return_value.__enter__.return_value = response
+
+        with self.assertRaisesRegex(RuntimeError, "invalid response"):
+            chat("Hello")
+
+    @patch("app.ollama_client.urllib.request.urlopen")
+    def test_missing_message_field(self, mock_urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps({
+            "model": "qwen2.5-coder:3b-instruct"
+        }).encode("utf-8")
+
+        mock_urlopen.return_value.__enter__.return_value = response
+
+        with self.assertRaisesRegex(RuntimeError, "invalid response"):
+            chat("Hello")
+
+    @patch("app.ollama_client.urllib.request.urlopen")
+    def test_non_string_message_content(self, mock_urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps({
+            "message": {"content": 123}
+        }).encode("utf-8")
+
+        mock_urlopen.return_value.__enter__.return_value = response
+
+        with self.assertRaisesRegex(RuntimeError, "invalid response"):
+            chat("Hello")
+
+    @patch("app.ollama_client.urllib.request.urlopen")
     def test_request_configuration(self, mock_urlopen):
         response = MagicMock()
         response.read.return_value = json.dumps({

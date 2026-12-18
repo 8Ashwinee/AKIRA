@@ -117,7 +117,20 @@ def chat_messages(
         ) as response:
             result = json.loads(response.read().decode("utf-8"))
 
-        return result["message"]["content"]
+        if not isinstance(result, dict):
+            raise ValueError("Invalid response structure")
+
+        message = result.get("message")
+
+        if not isinstance(message, dict):
+            raise ValueError("Invalid message structure")
+
+        content = message.get("content")
+
+        if not isinstance(content, str):
+            raise ValueError("Invalid message content")
+
+        return content
 
     except urllib.error.HTTPError as error:
         details = error.read().decode("utf-8", errors="replace")
@@ -136,7 +149,7 @@ def chat_messages(
             "Could not connect to Ollama. Check whether Ollama is running."
         ) from error
 
-    except (KeyError, json.JSONDecodeError) as error:
+    except (TypeError, ValueError) as error:
         raise RuntimeError(
             "Received an invalid response from Ollama."
         ) from error
