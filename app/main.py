@@ -284,7 +284,7 @@ if not ollama_online:
 elif not model_available:
     st.warning(
         f"Required model '{DEFAULT_MODEL}' is not installed. "
-        "Install it using: ollama pull {DEFAULT_MODEL}"
+        f"Install it using: ollama pull {DEFAULT_MODEL}"
     )
 
 
@@ -319,6 +319,7 @@ if prompt := st.chat_input(
     disabled=not system_ready,
 ):
     user_message = {"role": "user", "content": prompt}
+
     st.session_state.messages.append(user_message)
 
     with st.chat_message("user"):
@@ -328,11 +329,24 @@ if prompt := st.chat_input(
         with st.spinner("AKIRA is processing..."):
             try:
                 response = chat_messages(st.session_state.messages)
-                st.markdown(response)
 
-                st.session_state.messages.append(
-                    {"role": "assistant", "content": response}
-                )
+                if not response.strip():
+                    st.error(
+                        "AKIRA received an empty response. "
+                        "Please try again."
+                    )
+                else:
+                    st.markdown(response)
+
+                    st.session_state.messages.append(
+                        {
+                            "role": "assistant",
+                            "content": response,
+                        }
+                    )
 
             except RuntimeError as error:
-                st.error(f"Connection error: {error}")
+                st.error(f"AKIRA encountered an error: {error}")
+
+            except ValueError as error:
+                st.error(f"Invalid request: {error}")
