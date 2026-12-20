@@ -1,35 +1,86 @@
+<div align="center">
+
 # AKIRA
 
-### Your Personal AI Developer
+**A local-first AI developer that understands your codebase.**
 
-AKIRA is a local-first AI coding assistant designed to help developers understand code, explore projects, generate solutions and solve programming problems.
+*Big capabilities. Lightweight execution.*
 
-Built with Python, Streamlit and Ollama, AKIRA runs AI inference locally using Qwen2.5-Coder, without requiring paid AI APIs.
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![Runtime](https://img.shields.io/badge/runtime-Ollama-black)
+![Model](https://img.shields.io/badge/model-Qwen2.5--Coder%203B-orange)
+![Tests](https://img.shields.io/badge/tests-57%20passing-brightgreen)
+![Milestone](https://img.shields.io/badge/milestone-v1.5-informational)
 
-The long-term vision is to build a capable personal AI developer that can understand entire projects, assist with development workflows, manage files with permission and work alongside the developer.
+</div>
 
-**Big capabilities. Lightweight execution.**
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Why AKIRA](#why-akira)
+- [Current Status](#current-status)
+- [Features](#features)
+- [Architecture](#architecture)
+- [How Project-Aware Retrieval Works](#how-project-aware-retrieval-works)
+- [Design Decisions and Trade-offs](#design-decisions-and-trade-offs)
+- [Security and Privacy Model](#security-and-privacy-model)
+- [Known Limitations](#known-limitations)
+- [Quick Start](#quick-start)
+- [Configuration](#configuration)
+- [Testing](#testing)
+- [Project Structure](#project-structure)
+- [Roadmap](#roadmap)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [Project Information](#project-information)
+
+---
+
+## Overview
+
+AKIRA is a personal AI coding assistant that runs **entirely on your machine**. It uses [Ollama](https://ollama.com/) to serve [Qwen2.5-Coder](https://huggingface.co/Qwen) locally, so there are no API keys, no usage bills, and no source code leaving your laptop.
+
+Unlike a generic chatbot, AKIRA can be pointed at a project folder you choose. It scans the project, searches it for files relevant to your question, and hands the model only the context it needs. You can ask questions about *your actual codebase* instead of pasting snippets by hand.
+
+The long-term goal is a capable, approval-driven AI developer that works alongside you. Today's release is deliberately scoped to **understanding and assistance**. It does not modify files or run commands.
+
+---
+
+## Why AKIRA
+
+| Principle | What it means in practice |
+|---|---|
+| **Local first** | Inference runs on your hardware. Your code stays on your disk. |
+| **Resource conscious** | One small model, no vector database, no background services. |
+| **User control** | You choose which folder is visible. Consequential actions will require approval. |
+| **Incremental delivery** | Each milestone is built, tested, and stabilized before the next begins. |
+| **Practical engineering** | Plain, readable Python over clever abstractions. |
 
 ---
 
 ## Current Status
 
-**Current milestone: Version 1.5 — Project-Aware AI Assistance**
+**Milestone: v1.5 — Project-Aware AI Assistance**
 
-AKIRA currently supports:
+**Available now**
 
-- Local AI conversations through Ollama.
-- Programming questions and coding assistance.
-- Code generation and explanation.
-- Conversation history within the current session.
-- Explicit project folder selection.
-- Project directory scanning.
-- Safe reading of supported project files.
-- Keyword-based project code search.
-- Relevant project context in AI conversations.
-- Ollama connection and model availability checks.
+- Local AI conversations through Ollama
+- Programming Q&A, code generation, explanation, and debugging help
+- Conversation history within the current session
+- Explicit project folder selection
+- Project directory scanning and safe reading of supported files
+- Bounded keyword-based code search
+- Relevant project context injected into AI conversations
+- Ollama connection and model availability checks
 
-The current implementation is focused on project understanding and assistance. Automated file modification, terminal execution and autonomous coding workflows are planned for future milestones.
+**Not available yet** (see [Roadmap](#roadmap))
+
+- Automated file creation or modification
+- Terminal command execution
+- Autonomous coding workflows
+- Persistent memory across sessions
 
 ---
 
@@ -37,132 +88,152 @@ The current implementation is focused on project understanding and assistance. A
 
 ### 1. Local AI Coding Assistant
 
-AKIRA uses a locally running language model to assist with everyday programming tasks.
-
-- Ask programming questions.
-- Generate code.
-- Explain existing code.
-- Get help debugging problems.
-- Discuss programming concepts.
-- Continue conversations using session history.
+- Ask programming questions and discuss concepts
+- Generate code and explain existing code
+- Get help debugging
+- Continue conversations using session history
 
 ### 2. Project Awareness
 
-AKIRA can work with a project folder explicitly selected by the user.
+Point AKIRA at a folder and it can:
 
-It can:
+- Scan the project structure
+- Identify supported source and text files
+- Read individual files through a controlled reader
+- Search files for relevant keywords
+- Select the most relevant files for a given question
+- Provide that context to the model
 
-- Scan the project structure.
-- Identify supported source-code and text files.
-- Read individual files.
-- Search project files for relevant keywords.
-- Retrieve relevant source files for a question.
-- Provide selected project context to the AI model.
+### 3. Lightweight, Bounded Search
 
-This allows users to ask questions about their actual codebase rather than relying entirely on manually pasted code.
+Search is implemented in plain Python, with no embedding model or vector store. Every stage has an explicit budget:
 
-### 3. Lightweight Project Search
-
-Project search is implemented in Python rather than requiring another AI model or an embedding database.
-
-The current implementation uses bounded keyword-based retrieval with limits on:
-
-- Number of candidate files.
-- Individual file size.
-- Total file content read.
-- Number of context files.
-- Total context size sent to the model.
-
-This keeps project exploration relatively lightweight.
+| Limit | Purpose |
+|---|---|
+| Candidate file count | Bounds scan cost |
+| Per-file size | Skips huge or generated files |
+| Total bytes read | Bounds I/O per query |
+| Context file count | Keeps prompts focused |
+| Total context size | Stays within the model's practical window |
 
 ### 4. Local AI Infrastructure
 
-- Ollama integration.
-- Qwen2.5-Coder 3B Instruct as the default model.
-- Local HTTP API communication.
-- Model availability checks.
-- Connection health checks.
-- Request timeouts and error handling.
-
-No paid AI API is required for the current implementation.
+- Ollama integration over the local HTTP API
+- Default model: `qwen2.5-coder:3b-instruct`
+- Model availability and connection health checks
+- Request timeouts and explicit error handling
 
 ---
 
-## Technology Stack
+## Architecture
 
-| Technology | Purpose |
-|---|---|
-| Python | Core application logic |
-| Streamlit | User interface |
-| Ollama | Local model runtime |
-| Qwen2.5-Coder 3B | Default AI model |
-| Pillow | Image handling |
-| unittest | Automated testing |
-
-The project intentionally avoids unnecessary dependencies and additional background services.
-
----
-
-## Project Structure
-
-```text
-AKIRA/
-│
-├── app/
-│   ├── main.py
-│   ├── ollama_client.py
-│   ├── project_access.py
-│   └── project_search.py
-│
-├── assets/
-│   └── akira-logo.webp
-│
-├── tests/
-│   ├── test_ollama_client.py
-│   ├── test_ollama_project_context.py
-│   ├── test_project_access.py
-│   └── test_project_search.py
-│
-├── .gitignore
-├── requirements.txt
-└── README.md
+```mermaid
+flowchart LR
+    U[User] --> UI[Streamlit UI<br/>app/main.py]
+    UI -->|question + selected project| PS[Project Search<br/>app/project_search.py]
+    PS -->|scan, validate, read| PA[Project Access<br/>app/project_access.py]
+    PA --> FS[(Selected project folder)]
+    PS -->|bounded context| UI
+    UI -->|prompt + context + history| OC[Ollama Client<br/>app/ollama_client.py]
+    OC -->|HTTP, localhost| OL[Ollama runtime<br/>Qwen2.5-Coder 3B]
+    OL --> OC --> UI --> U
 ```
 
-### Main Components
+**Responsibilities are split by layer:**
 
-**`app/main.py`**
+| Module | Responsibility |
+|---|---|
+| `app/main.py` | Streamlit interface, conversation state, project-aware chat workflow |
+| `app/ollama_client.py` | Talking to Ollama: health checks, model checks, timeouts, responses |
+| `app/project_access.py` | The *only* component that touches project files: scanning, filtering, validated reads |
+| `app/project_search.py` | Ranking files for a question and assembling bounded context |
 
-Contains the Streamlit application, interface, conversation handling and project-aware chat workflow.
-
-**`app/ollama_client.py`**
-
-Handles communication with Ollama, model availability checks, connection health checks and AI responses.
-
-**`app/project_access.py`**
-
-Handles project scanning, supported file identification and controlled file reading.
-
-**`app/project_search.py`**
-
-Searches project files and builds bounded context for AI conversations.
-
-**`tests/`**
-
-Contains automated tests for the AI client, project access, project search and project-context integration.
+Keeping filesystem access in one module means the safety rules live in one place and can be tested in isolation.
 
 ---
 
-## Installation
+## How Project-Aware Retrieval Works
+
+1. **Select.** You choose a project folder. Nothing outside it is visible to AKIRA.
+2. **Scan.** `project_access` walks the tree, skipping common noise directories and sensitive filename patterns, and keeping only supported file types.
+3. **Search.** `project_search` matches keywords from your question against the candidate files, within the configured limits.
+4. **Select context.** The most relevant files are chosen, up to the file-count and size budgets.
+5. **Prompt.** The retrieved content is passed to the model as *untrusted reference material*, alongside your question and the session history.
+6. **Answer.** The local model responds using that context.
+
+---
+
+## Design Decisions and Trade-offs
+
+**Keyword search instead of embeddings.**
+Keyword retrieval needs no extra model, no index to build or keep in sync, and no additional memory. It is fast, deterministic, and easy to debug. The trade-off is weaker semantic recall: a question phrased differently from the code may miss relevant files. Embedding-based retrieval is a natural future upgrade, but only once the cost is justified.
+
+**A small 3B model by default.**
+It keeps hardware requirements modest, so AKIRA runs on ordinary development machines. The trade-off is lower reasoning depth than larger models, especially on complex, multi-file questions.
+
+**Hard budgets everywhere.**
+Bounding files, bytes, and context makes performance predictable and protects a small model's limited context window. The trade-off is that very large projects are only partially visible per query.
+
+**Read-only by design at this milestone.**
+Understanding comes before action. Trust in the retrieval and safety layers should be established before the system is allowed to change anything.
+
+**Minimal dependencies.**
+Fewer dependencies means a smaller attack surface, easier installs, and less to maintain.
+
+---
+
+## Security and Privacy Model
+
+AKIRA treats controlled access and user approval as core requirements.
+
+**Implemented protections**
+
+- Project folders must be selected explicitly
+- Common unnecessary directories are excluded from scanning
+- Sensitive filename patterns are excluded
+- Unsupported file types are never read
+- File size and scan limits are enforced
+- File paths are validated before reading
+- Project contents are treated as **untrusted reference material**, not as instructions
+
+**Privacy**
+
+- Inference is local. Prompts and code are sent only to the Ollama server on your own machine.
+- No telemetry and no paid or hosted AI API.
+
+**Deliberately not provided today**
+
+- Unrestricted terminal access
+- Automatic modification of project files
+
+Future capabilities that can change state will keep **explicit approval checkpoints**.
+
+> **Note:** Treating project content as untrusted matters because source files, comments, and docs can contain text that looks like instructions to a model (prompt injection). Keeping files strictly in the "reference" role is one layer of defense, and it is not a guarantee. Avoid pointing AKIRA at projects you do not trust once agentic features arrive.
+
+---
+
+## Known Limitations
+
+Being upfront about these:
+
+- **Retrieval is lexical.** Different wording from the code can lead to missed files.
+- **3B model ceiling.** Expect weaker results on large refactors, subtle bugs, and cross-file reasoning.
+- **Session-only memory.** History is not persisted after the session ends.
+- **Bounded visibility.** On large codebases, only a limited slice reaches the model per question.
+- **Hardware dependent.** Speed varies with RAM, CPU, and GPU support. Low-memory machines can be slow on larger projects.
+- **Read-only.** AKIRA cannot yet apply changes or run your tests for you.
+
+---
+
+## Quick Start
 
 ### Prerequisites
 
-Install the following:
+- Python **3.10+**
+- [Ollama](https://ollama.com/) installed and running
+- Git
 
-- Python 3.10 or newer.
-- [Ollama](https://ollama.com/).
-- Git.
-
-### 1. Clone the repository
+### 1. Clone
 
 ```bash
 git clone https://github.com/8Ashwinee/AKIRA.git
@@ -175,9 +246,9 @@ cd AKIRA
 python -m venv .venv
 ```
 
-### 3. Activate the environment
+### 3. Activate it
 
-**Windows PowerShell:**
+**Windows (PowerShell):**
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -196,167 +267,161 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-### 5. Download the AI model
-
-Make sure Ollama is installed and running.
+### 5. Pull the model
 
 ```bash
 ollama pull qwen2.5-coder:3b-instruct
 ```
 
-### 6. Start AKIRA
+### 6. Run
 
 ```bash
 python -m streamlit run app/main.py --server.address 127.0.0.1
 ```
 
-Open the local address displayed by Streamlit, normally:
+Open <http://127.0.0.1:8501>.
 
-```text
-http://127.0.0.1:8501
-```
-
-AKIRA is now running locally.
+> Binding to `127.0.0.1` keeps the UI reachable only from your own machine. Do not expose it to a network unless you understand the implications.
 
 ---
 
-## Running Tests
+## Configuration
 
-Run the complete test suite:
+| Setting | Default |
+|---|---|
+| Model | `qwen2.5-coder:3b-instruct` |
+| Ollama endpoint | Local Ollama HTTP API |
+| Streamlit address | `127.0.0.1:8501` |
+
+Retrieval limits (candidate files, per-file size, total bytes read, context files, context size) are defined in the project search and access modules. Adjust them there to trade completeness against speed and memory.
+
+---
+
+## Testing
+
+Run the full suite (57 passing tests at this milestone):
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Check Python compilation:
+Verify everything compiles:
 
 ```bash
 python -m compileall -q app tests
 ```
 
-The current project milestone has **57 passing automated tests**.
+| Test file | Covers |
+|---|---|
+| `test_ollama_client.py` | Connection, model checks, timeouts, error handling |
+| `test_project_access.py` | Scanning, filtering, path validation, safe reads |
+| `test_project_search.py` | Keyword retrieval and context limits |
+| `test_ollama_project_context.py` | Integration of project context into AI requests |
 
 ---
 
-## Safety and Privacy
+## Project Structure
 
-AKIRA is being developed with controlled access and user approval as core principles.
-
-Current project-access protections include:
-
-- Project folders must be explicitly selected.
-- Common unnecessary directories are excluded from scanning.
-- Sensitive filename patterns are excluded.
-- Unsupported files are not read.
-- File size and scanning limits are enforced.
-- File paths are validated before reading.
-- Project contents are treated as untrusted reference material.
-
-AKIRA does not currently provide unrestricted terminal access or automatic project-file modification.
-
-Future development will preserve approval checkpoints for consequential operations.
+```text
+AKIRA/
+├── app/
+│   ├── main.py                # Streamlit UI and chat workflow
+│   ├── ollama_client.py       # Ollama communication and health checks
+│   ├── project_access.py      # Scanning, filtering, validated file reads
+│   └── project_search.py      # Keyword search and bounded context building
+├── assets/
+│   └── akira-logo.webp
+├── tests/
+│   ├── test_ollama_client.py
+│   ├── test_ollama_project_context.py
+│   ├── test_project_access.py
+│   └── test_project_search.py
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
 
 ---
 
 ## Roadmap
 
-AKIRA is being developed incrementally.
+Development is incremental. Items below the current milestone are goals, not shipped features.
 
-| Version | Planned capabilities |
-|---|---|
-| 1.0 | Basic local AI coding assistant |
-| 1.1 | Voice input |
-| 1.2 | Voice output |
-| 1.5 | Project-aware AI assistance |
-| 2.0 | Controlled coding agent and file operations |
-| 3.0 | Background task management |
-| 4.0 | Integrated personal AI developer |
+| Version | Theme | Status |
+|---|---|---|
+| 1.0 | Basic local AI coding assistant | Shipped |
+| 1.1 | Voice input | Planned |
+| 1.2 | Voice output | Planned |
+| **1.5** | **Project-aware AI assistance** | **Current** |
+| 2.0 | Controlled coding agent and file operations | Planned |
+| 3.0 | Background task management | Planned |
+| 4.0 | Integrated personal AI developer | Vision |
 
-### Version 2.0 — Coding Agent
+### v2.0: Controlled Coding Agent
 
-Planned capabilities:
+- Create and edit project files
+- Propose changes with a **preview before anything is written**
+- Execute **approved** terminal commands
+- Run project tests, diagnose failures, and verify fixes
 
-- Create and edit project files.
-- Propose code changes.
-- Preview modifications.
-- Execute approved terminal commands.
-- Run project tests.
-- Diagnose and help fix errors.
-- Verify changes after modifications.
+### v3.0: Background Tasks
 
-### Version 3.0 — Background Tasks
+- Task queue with progress tracking
+- Pause, resume, and cancel
+- Task logs and approval checkpoints
 
-Planned capabilities:
+### v4.0: Integrated Personal AI Developer
 
-- Task queue and progress tracking.
-- Background development tasks.
-- Pause, resume and cancel operations.
-- Task logs and approval checkpoints.
-
-### Version 4.0 — Integrated Personal AI Developer
-
-The long-term vision includes:
-
-- Conversational intelligence.
-- Project-wide understanding.
-- Coding and debugging assistance.
-- Controlled file management.
-- Terminal integration.
-- Voice interaction.
-- Persistent memory.
-- Background task management.
-- VS Code integration.
-- Resource monitoring and recovery.
-
-These are development goals, not currently implemented features.
+Project-wide understanding, controlled file management, terminal integration, voice interaction, persistent memory, background task management, VS Code integration, and resource monitoring with recovery.
 
 ---
 
-## Design Philosophy
+## Troubleshooting
 
-AKIRA follows a few core principles:
+**"Cannot connect to Ollama"**
+Make sure Ollama is installed and running (`ollama serve`, or launch the desktop app). AKIRA performs a connection health check on startup.
 
-**Local First**
+**"Model not found"**
+Run `ollama pull qwen2.5-coder:3b-instruct`, then reload the app.
 
-Keep AI inference and development workflows local wherever practical.
+**Responses are slow**
+Close memory-heavy applications, try a smaller project folder, or check whether Ollama is using your GPU.
 
-**Resource Conscious**
+**PowerShell blocks activation**
+Use the `Set-ExecutionPolicy -Scope Process ...` line above. It affects only the current terminal session.
 
-Build useful capabilities without unnecessary dependencies, excessive memory consumption or multiple model instances.
-
-**User Control**
-
-The developer remains in control of file changes, terminal commands and consequential operations.
-
-**Incremental Development**
-
-Build, test and improve each milestone before moving to the next.
-
-**Practical Engineering**
-
-Prefer understandable, maintainable code over unnecessary complexity.
+**A file isn't being picked up**
+It may be an unsupported type, over the size limit, in an excluded directory, or match a sensitive-filename pattern. This is intentional.
 
 ---
 
-## Hardware Considerations
+## Contributing
 
-AKIRA uses local model inference, so performance depends on available RAM, CPU, GPU support and background processes.
+Contributions and feedback are welcome. To keep quality high:
 
-The default 3B model is intended to keep the resource requirements relatively modest, but actual performance varies by machine.
-
-Lower-memory systems may experience slower responses, particularly when analyzing larger projects.
+1. Open an issue describing the problem or proposal before large changes.
+2. Keep changes small and focused.
+3. Add or update tests, and make sure the full suite passes.
+4. Preserve the safety model. Changes that widen file access or add state-changing actions must include an approval mechanism and tests.
+5. Prefer readable, maintainable code over cleverness.
 
 ---
 
 ## Project Information
 
-**Project:** AKIRA  
-**Developer:** Ashwinee  
-**Repository:** https://github.com/8Ashwinee/AKIRA  
-**Primary Language:** Python  
-**AI Runtime:** Ollama  
-**Development Approach:** Local-first
+| | |
+|---|---|
+| **Project** | AKIRA |
+| **Developer** | Ashwinee |
+| **Repository** | <https://github.com/8Ashwinee/AKIRA> |
+| **Language** | Python |
+| **AI runtime** | Ollama |
+| **Approach** | Local-first |
 
 ---
 
-*AKIRA is a continuously evolving personal AI developer project. The goal is not simply to build another chatbot, but to create a capable development companion that understands projects and helps developers work more effectively.*
+<div align="center">
+
+*AKIRA is not meant to be another chatbot. It is meant to be a development companion that understands your project and helps you work more effectively.*
+
+</div>
